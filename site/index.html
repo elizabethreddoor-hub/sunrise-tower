@@ -785,7 +785,7 @@ window.P7_perf = () => ({ calls: perfRi.calls, triangles: perfRi.triangles, memo
 const shadowGate = makeShadowGate();
 let rafId = 0, looping = false;
 let resumeMark = 0, rawDt = 0;
-function loop() { rafId = requestAnimationFrame(loop); const t = clock.getElapsedTime(); rawDt = t - last; const dt = Math.min(.1, rawDt); last = t; lastDt = dt; if (resumeMark) { window.P7_resumeRaw = rawDt; resumeMark = 0; } if (!SHOT) people(dt * SPD, t); if (window.botStep) botStep(SHOT ? 0 : dt, SHOT ? 0 : t);
+function loop() { rafId = requestAnimationFrame(loop); const t = clock.getElapsedTime(); rawDt = t - last; const dt = Math.min(.1, rawDt); last = t; lastDt = dt; if (resumeMark) { window.P7_resumeRaw = rawDt; resumeMark = 0; } if (!SHOT) people(dt * SPD, t); if (window.botStep) botStep(SHOT ? 0 : dt, SHOT ? 0 : t); if (window.P7_heliStep) window.P7_heliStep(SHOT ? 0 : dt, SHOT ? 0 : t);
   if (tweenT < 1) { tweenT = Math.min(1, tweenT + dt / .8); const k = 1 - Math.pow(1 - tweenT, 3); camera.position.lerpVectors(from.p, camPos, k); controls.target.lerpVectors(from.t, target, k); }
   controls.update(); if (camera.position.y < 1.2) { camera.position.y = 1.2; } if (LITE) syncFloorLights(); if (!SHOT && shadowGate(camera, charSig())) renderer.shadowMap.needsUpdate = true; tags(); renderView(); }
 function resumeLoop() { if (looping) return; looping = true; last = clock.getElapsedTime(); resumeMark = 1; loop(); }
