@@ -31,9 +31,28 @@
     window.P7_mockList = list;
     ready(function () { window.P7_applyStatus(list, team ? (function () { var n = {}; for (var i = 1; i <= 16; i++) n['srg_' + ('0' + i).slice(-2)] = '（團隊名牌' + i + '）'; return n; })() : null); }); return; }
   if (!C.enabled || !C.url) return;
+  function digestState(list, names) {
+    var rows = [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i] || {}, w = r['with'], ws = '';
+      if (w != null) ws = Array.isArray(w) ? w.map(function (x) { return String(x); }).sort().join(',') : String(w);
+      rows.push([r.id, r.state, r.fresh, r.name || '', r.activity || '', r.say || '', r.msg || '', r.last || '', ws].join('\u001f'));
+    }
+    rows.sort();
+    var nk = names ? Object.keys(names).sort().map(function (k) { return k + '\u001f' + names[k]; }).join('\u001e') : '';
+    return rows.join('\u001e') + '\u001d' + (names ? '1' : '0') + '\u001d' + nk;
+  }
+  var lastDigest = null, pollTimer = null;
+  window.P7_pollStat = { apply: 0, skip: 0 };
   function tick() { var t = tok(); fetch(C.url + '?action=state' + (t ? '&tv=' + encodeURIComponent(t) : ''), { cache: 'no-store' }).then(function (r) { return r.json(); })
     .then(function (j) { if (!j || !j.ok || !window.P7_applyStatus) return; if (j.tv_error) { localStorage.removeItem(LS); mark(); }
-      window.P7_applyStatus(j.residents || [], j.team ? (j.names || {}) : null); if (window.P7_teamTick && j.team) window.P7_teamTick(); }).catch(function () {}); }
+      var names = j.team ? (j.names || {}) : null, list = j.residents || [], d = digestState(list, names);
+      if (d === lastDigest) window.P7_pollStat.skip++;
+      else { lastDigest = d; window.P7_pollStat.apply++; window.P7_applyStatus(list, names); }
+      if (window.P7_teamTick && j.team) window.P7_teamTick(); }).catch(function () {}); }
+  function armPoll() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; if (document.hidden) return; pollTimer = setInterval(tick, C.intervalMs || 30000); }
+  window.P7_pollNow = tick;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } } else { tick(); armPoll(); } });
   if (btn) btn.onclick = function () {
     if (tok()) { if (confirm('登出團隊觀看？')) { localStorage.removeItem(LS); mark(); tick(); } return; }
     var c = prompt('請輸入團隊觀看碼'); if (!c) return;
@@ -42,5 +61,5 @@
         if (j && j.ok) { localStorage.setItem(LS, JSON.stringify({ t: j.token, exp: j.expires })); mark(); tick(); }
         else alert(j && j.error === 'rate limited' ? '嘗試太多次，請一分鐘後再試' : j && j.error === 'team view not set' ? '觀看碼尚未設定' : '觀看碼不正確'); })
       .catch(function () { alert('連線失敗，請稍後再試'); }); };
-  ready(function () { tick(); setInterval(tick, C.intervalMs || 30000); });
+  ready(function () { tick(); armPoll(); });
 })();

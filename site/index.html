@@ -9,10 +9,11 @@
 #info button{background:none;border:0;color:#d8cfc4;font-size:18px;cursor:pointer}#info .b{padding:12px 16px;font-size:14px;line-height:1.7}
 #info .ex{display:inline-block;font-size:12px;color:#1c1a1c;background:#E9C77B;border-radius:6px;padding:1px 8px;margin-bottom:8px}
 body.nogl #hint{display:none}
-.bub{position:absolute;transform:translate(-50%,-100%);padding:2px 8px;border-radius:8px;background:#F08A24;color:#fff;font-size:11px;white-space:nowrap;pointer-events:none;z-index:4;display:none}
+.bub{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:2px 8px;border-radius:8px;background:#F08A24;color:#fff;font-size:11px;white-space:nowrap;pointer-events:none;z-index:4;display:none}
 #tvk{position:absolute;right:10px;bottom:10px;z-index:6;width:28px;height:28px;border-radius:14px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:13px;cursor:pointer;opacity:.45}#tvk:hover{opacity:1}#tvk.on{opacity:.9;background:rgba(240,138,36,.55)}
-.ntag{position:absolute;transform:translate(-50%,-100%);padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.88);color:#1F4E85;border:1px solid #F08A24;font-size:12px;white-space:nowrap;pointer-events:none;z-index:3;display:none}
-.say{position:absolute;transform:translate(-50%,-100%);max-width:200px;padding:4px 10px;border-radius:12px;background:#fff;color:#1F4E85;border:1.5px solid #2F80ED;font-size:12px;line-height:1.35;pointer-events:none;z-index:4;display:none;white-space:normal;text-align:center}.say:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#2F80ED;border-bottom:0}
+.ntag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.88);color:#1F4E85;border:1px solid #F08A24;font-size:12px;white-space:nowrap;pointer-events:none;z-index:3;display:none}
+.say{position:absolute;left:0;top:0;transform:translate(-50%,-100%);max-width:200px;padding:4px 10px;border-radius:12px;background:#fff;color:#1F4E85;border:1.5px solid #2F80ED;font-size:12px;line-height:1.35;pointer-events:none;z-index:4;display:none;white-space:normal;text-align:center}.say:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#2F80ED;border-bottom:0}
+#qtog{position:absolute;top:10px;right:16px;z-index:4;min-height:28px;padding:2px 8px;border:0;border-radius:999px;background:rgba(20,18,20,.42);color:#d8cfc4;font:11px/1.4 -apple-system,"Noto Sans TC",sans-serif;cursor:pointer;opacity:.48;touch-action:manipulation}#qtog:hover,#qtog:focus{opacity:.95}
 .ntag .sti{margin-left:5px;font-size:13px}.ntag .sti i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:2px;vertical-align:0}#fbar{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:6px}#fbar button{min-width:52px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid rgba(233,199,123,.6);background:rgba(28,26,28,.72);color:#f3ece2;font-size:14px;cursor:pointer;touch-action:manipulation}#fbar button.on{background:rgba(240,138,36,.85);color:#fff;border-color:#F08A24}
 .ntag small{display:block;font-size:10px;color:#5A6B7D;text-align:center;line-height:1.2}
 #schedCap{position:absolute;left:10px;bottom:12px;z-index:5;color:#d8cfc4;font-size:11px;background:rgba(20,18,20,.6);padding:3px 10px;border-radius:10px;pointer-events:none}body.team #schedCap,body.nogl #schedCap{display:none}@media (max-width:640px){#schedCap{bottom:42px}}
@@ -33,18 +34,23 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCat, poseCat, CAT_TAG_H } from './cat_model.js';
+import { liteDevice, readQuality, writeQuality, mountQualityButton, makeShadowGate, watchAvgFps, placeOverlay, showOverlay, textOverlay } from './perf_mobile.js';
 const box = document.getElementById('three');
 const Q = new URLSearchParams(location.search), SHOT = Q.get('shot') || '';
+const LITE = !SHOT && liteDevice();
+let quality = SHOT ? '' : readQuality();
+let useBloom = !LITE && quality !== 'save';
 const CAT_PREVIEW = Q.get('catpreview') === '1'; // 方塊貓預覽：沒有這個參數就不建立貓居民，合併後公開站也不會出現
 // 作息表（v0.6 起動作只看作息表，與心跳無關）：亂數以「台北時間的 10 分鐘時段」當種子，讓同一時刻開網頁的人看到同一個起始畫面（?at=2026-10-26T15:20 固定模擬時間；?sched=0 關閉）
 const SCHED_ON = Q.get('sched') !== '0', SIM0 = Q.get('at') ? Date.parse(Q.get('at') + ':00+08:00') : null, LOAD0 = Date.now();
 const schedNow = () => SIM0 !== null && !isNaN(SIM0) ? SIM0 + (SHOT ? 0 : Date.now() - LOAD0) : Date.now();
 if (SCHED_ON) { let sd = (Math.floor(schedNow() / 600000) % 2147483646) + 1; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; }
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!SHOT }); }
+try { renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: !!SHOT }); }
 catch (e) { document.body.classList.add('nogl'); throw e; }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'save' ? 1 : (LITE ? 1.25 : 2)));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+if (!SHOT) renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 box.appendChild(renderer.domElement);
 const C = { ink: 0x231815, gold: 0xB48C4C, brand: 0x76161B, rose: 0xB76E79, glass: 0x9fb6d8 };
@@ -56,13 +62,24 @@ const scene = new THREE.Scene();
 const GLASS = new THREE.MeshStandardMaterial({ color: 0x8CC8F2, transparent: true, opacity: .22, roughness: .15, depthWrite: false, name: 'GLASS_curtain' });
 const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.enablePan = false; controls.enableDamping = true; controls.dampingFactor = 0.06;
 controls.minAzimuthAngle = -0.38; controls.maxAzimuthAngle = 0.38; controls.minPolarAngle = 1.2; controls.maxPolarAngle = 1.68;
 controls.minDistance = 10; controls.maxDistance = 140;
-const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.4, 0.97); composer.addPass(bloom); composer.addPass(new OutputPass());
-
-const M = {}; const mat = (hex, o) => new THREE.MeshStandardMaterial(Object.assign({ color: hex, roughness: 0.92, metalness: 0, flatShading: true }, o || {}));
+let composer = null, bloom = null;
+if (!LITE) {
+  composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+  bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.35, 0.4, 0.97); composer.addPass(bloom); composer.addPass(new OutputPass());
+  const rp = composer.passes[0], rpRender = rp.render.bind(rp);
+  rp.render = function (r, w, rd, dt, m) { rpRender(r, w, rd, dt, m); noteSceneInfo(); };
+}
+const M = {};
+const mat = (hex, o) => {
+  const spec = Object.assign({ color: hex, roughness: 0.92, metalness: 0, flatShading: true }, o || {});
+  const metal = (spec.metalness || 0) > 0.02, glossy = spec.roughness < 0.75, mapped = spec.map || spec.envMap || spec.emissiveMap || spec.alphaMap || spec.transparent;
+  const glow = spec.emissive != null && spec.emissive !== 0;
+  if (!metal && !glossy && !glow && !mapped) return new THREE.MeshLambertMaterial({ color: spec.color, flatShading: !!spec.flatShading });
+  return new THREE.MeshStandardMaterial(spec);
+};
 function mesh(g, m, x, y, z, parent, cast) { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = cast !== false; o.receiveShadow = true; (parent || scene).add(o); return o; }
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
@@ -87,7 +104,7 @@ const STYLE = {
   '2F': { light: 0xF4F1EA, fill: 0xE8E4DA, fillK: .2, label: '2F' }, '1F': { light: 0xF4F8FF, fill: 0xC9A45C, fillK: .2, label: '1F' }
 };
 const W = 30, D = 20, FH = 4.68, T = 0.18, BZ = -D / 2 + .2; const OFFICE_FLOORS = []; const W1 = 30, D1 = 20, FH1 = 7.02; 
-const world = new THREE.Group(); scene.add(world);
+const world = new THREE.Group(); scene.add(world); const floorLights = [];
 const floorPick = [], floorY = {}, furnGroups = {};
 let built = '', topFloorY = null; const LOCKED = {}; 
 const FROST = new THREE.MeshBasicMaterial({ color: 0xd9dde6, transparent: true, opacity: .94, name: 'frost_shell' });
@@ -191,8 +208,15 @@ function mergeStatic(root, shallow, keepShadow) {
 }
 
 const WINE = nm('SIGN_wine', 0x2F6FB3); 
+function syncFloorLights() {
+  if (!LITE || !floorLights.length) return;
+  const on = document.querySelector('#fbar button.on'), pick = on && on.dataset.f;
+  if (!pick || pick === 'all') { floorLights.forEach(L => { L.visible = true; }); return; }
+  const ids = Object.keys(floorY).sort((a, b) => floorY[a] - floorY[b]), i = ids.indexOf(pick);
+  floorLights.forEach(L => { const j = ids.indexOf(L.userData.fid); L.visible = i >= 0 && j >= 0 && Math.abs(j - i) <= 1; });
+}
 function build(floors) {
-  while (world.children.length) world.remove(world.children[0]); floorPick.length = 0; topFloorY = null; Object.keys(LOCKED).forEach(k => delete LOCKED[k]);
+  while (world.children.length) world.remove(world.children[0]); floorPick.length = 0; topFloorY = null; floorLights.length = 0; Object.keys(LOCKED).forEach(k => delete LOCKED[k]);
   const list = floors.slice().reverse(); const n = list.length; const H = FH1 + (n - 1) * FH; const W0 = W, D0 = D, FH0 = FH;
   if (Q.get('annex') !== '0') mesh(B(82, .2, 40), mat(0x5E6B7A), -11, -.1, 0, world, false); else mesh(B(60, .2, 40), mat(0x5E6B7A), 0, -.1, 0, world, false); // v0.3：廣場往左延伸到隔壁工地底下（同材質、同高度 top=0）
   if (Q.get('annex') !== '0') mesh(B(W + 2 + 31, .25, D + 2.5), mat(0xC9D2DC), -15.5, .02, .8, world, false); else mesh(B(W + 2, .25, D + 2.5), mat(0xC9D2DC), 0, .02, .8, world, false); // v0.3：底座往左加寬 31 m（x -16 → -47），一整塊連到隔壁工地底下，不拼接、沒有接縫
@@ -207,9 +231,11 @@ function build(floors) {
     if (fid === 'RF' || fid === '1F') mesh(B(W - .5, .1, .03), m.trim, 0, y + T + .05, BZ + .02, world, false);   
     const g = new THREE.Group(); g.name = 'F' + st.label.replace('F', '') + '_furniture'; world.add(g); furnGroups[f.floor_id] = g; if (!f.locked) { if (fid === '1F') lobby1F(y + T, g, m); else if (fid !== '5F' && fid !== '6F' && fid !== '7F' && fid !== '8F') OFFICE_FLOORS.push(y + T); buildExtras(f.floor_id, y + T, g, m); mergeStatic(g); } else mesh(B(W - .3, FH - T - .04, D - .3), FROST, 0, y + T + (FH - T) / 2, 0, world, false); 
     
-    { const lite = matchMedia('(pointer: coarse)').matches || innerWidth < 760; 
-      const WL = [[-(W / 2 - 2.2), 0], [W / 2 - 2.2, 0], [0, BZ + 2.2], [0, D / 2 - 2.2]].filter((p, j) => !lite || j < 2);
-      WL.forEach(p => { const Lw = new THREE.PointLight(st.light, (lite ? 9 : 6) * (fid === '1F' ? 1.1 : 1) * (st.lk || 1), fid === '1F' ? 26 : 18, 1.2); Lw.position.set(p[0], y + FH - .9, p[1]); Lw.name = fid + '_wallLight'; world.add(Lw); }); }
+    { const narrow = liteDevice();
+      const spots = LITE ? [[0, 0]] : [[-(W / 2 - 2.2), 0], [W / 2 - 2.2, 0], [0, BZ + 2.2], [0, D / 2 - 2.2]].filter((p, j) => !narrow || j < 2);
+      const inten = (LITE ? 12 : narrow ? 9 : 6) * (fid === '1F' ? 1.1 : 1) * (st.lk || 1);
+      const dist = LITE ? (fid === '1F' ? 34 : 26) : (fid === '1F' ? 26 : 18);
+      spots.forEach(p => { const Lw = new THREE.PointLight(st.light, inten, dist, 1.2); Lw.position.set(p[0], y + FH - .9, p[1]); Lw.name = fid + '_wallLight'; Lw.userData.fid = fid; world.add(Lw); floorLights.push(Lw); }); }
     
     mesh(new THREE.PlaneGeometry(W - .5, FH - .2), GLASS, 0, y + FH / 2, D / 2, world, false);
     for (let k = -4; k <= 4; k++) if (i || Math.abs(k) > 1) mesh(B(.04, FH - .2, .04), SH.main, k * (W / 8.4), y + FH / 2, D / 2 + .01, world, false);
@@ -237,14 +263,15 @@ function build(floors) {
   // 樓板比外牆內縮 0.06 m，不蓋到 5F 外牆的呼吸燈條與光暈。高度一律由 H（最頂層頂面）算，加蓋後自動跟著上移。
   { const RT = .25, rw = W - .12, rd = D - .12; mesh(B(rw, RT, rd), SH.main, 0, H + RT / 2, 0, world);
     window.P7_roof = { top: H, deckY: H + RT, w: rw, d: rd }; if (window.P7_roofBuild) window.P7_roofBuild(); }
-  mergeStatic(world, true); 
+  mergeStatic(world, true);
+  syncFloorLights();
   camHome(H);
 }
 function triCount(o) { let n = 0; o.traverse(x => { if (x.isMesh && x.visible) { const g = x.geometry; n += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return Math.round(n); }
 
-scene.add(new THREE.HemisphereLight(0xc8c6d8, 0x3a3230, .85));
+scene.add(new THREE.HemisphereLight(0xc8c6d8, 0x3a3230, LITE ? 1 : .85));
 const moon = new THREE.DirectionalLight(0xbfc8ff, .9); moon.position.set(-12, 30, 22); moon.castShadow = true;
-moon.shadow.mapSize.set(2048, 2048); moon.shadow.radius = 4; Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 30, bottom: -6, near: 1, far: 80 }); moon.shadow.bias = -.0005; scene.add(moon);
+moon.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048); moon.shadow.radius = LITE ? 1 : 4; Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 30, bottom: -6, near: 1, far: 80 }); moon.shadow.bias = -.0005; scene.add(moon);
 function doorSync(fid) { const L = DOORS[fid], im = L && L.im; if (!im) return; L.forEach((D0, j) => D0.pan.forEach((p, i) => { p.updateMatrix(); im.setMatrixAt(j * 2 + i, p.matrix); })); im.instanceMatrix.needsUpdate = true; }
 function XT(w, h, tri) { const mk = () => { if (!tri) return new THREE.PlaneGeometry(w, h); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-w / 2, -h / 2, 0, w / 2, -h / 2, 0, 0, h / 2, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, .5, 1], 2)); g.computeVertexNormals(); return g; }; const a = mk(), b = mk(); b.rotateY(Math.PI / 2); return mergeGeometries([a, b]); }
 const _DS = new Map(); function DS(m) { if (!_DS.has(m)) { const c = m.clone(); c.side = THREE.DoubleSide; _DS.set(m, c); } return _DS.get(m); }
@@ -690,12 +717,13 @@ function people(dt, t) { PEOPLE.concat(RES).forEach((p, i) => { let sw = 0;
 const tv3 = new THREE.Vector3(); let LYSYNC = null;
 function focusFid() { let best = null, by = -1e9; Object.keys(floorY).forEach(f => { const y = floorY[f]; if (y <= controls.target.y + .3 && y > by) { by = y; best = f; } }); return best; }
 // v0.8：鏡頭看屋頂時（'PK'）只顯示屋頂上角色的名牌
-function tags() { if (LYSYNC) LYSYNC(); const tw = box.clientWidth, th = box.clientHeight, RP = window.P7_roofPark, ff = RP && controls.target.y >= RP.y - .6 ? 'PK' : focusFid(); RES.forEach(p => { const thh = p.cat ? (p.seat ? CAT_TAG_H.sit : CAT_TAG_H.stand) * (p.sc || 1) : (p.seat ? .5 + 1.3 * p.sc : 2.05 * p.sc); tv3.set(p.x, p.y + thh, p.z); const dist = camera.position.distanceTo(tv3); tv3.project(camera);
-  const show = !!p.tag.textContent && dist < 45 && p.fid === ff && !(p.g && !p.g.visible) && !p.away && (SHOT !== 'close' || true) && tv3.z < 1; p.tag.style.display = show ? 'block' : 'none'; if (show) { p.tag.style.left = ((tv3.x + 1) / 2 * tw) + 'px'; p.tag.style.top = ((1 - tv3.y) / 2 * th) + 'px'; }
-  p.tag.style.opacity = p.dim > .5 ? .55 : 1;
+function tags() { if (LYSYNC) LYSYNC(); const tw = box.clientWidth, th = box.clientHeight, RP = window.P7_roofPark, ff = RP && controls.target.y >= RP.y - .6 ? 'PK' : focusFid(), phase = Math.floor(performance.now() / 3500); RES.forEach(p => { const slot = p._ov || (p._ov = {}); const thh = p.cat ? (p.seat ? CAT_TAG_H.sit : CAT_TAG_H.stand) * (p.sc || 1) : (p.seat ? .5 + 1.3 * p.sc : 2.05 * p.sc); tv3.set(p.x, p.y + thh, p.z); const dist = camera.position.distanceTo(tv3); tv3.project(camera);
+  const show = !!p.tag.textContent && dist < 45 && p.fid === ff && !(p.g && !p.g.visible) && !p.away && (SHOT !== 'close' || true) && tv3.z < 1; showOverlay(p.tag, show, slot, 'show');
+  let x = 0, y = 0; if (show) { x = (tv3.x + 1) / 2 * tw; y = (1 - tv3.y) / 2 * th; placeOverlay(p.tag, x, y, slot, 'x', 'y'); }
+  const op = p.dim > .5 ? '.55' : '1'; if (slot.op !== op) { slot.op = op; p.tag.style.opacity = op; }
   if (p.sayT && !p.sayEl) { p.sayEl = document.createElement('div'); p.sayEl.className = 'say'; box.appendChild(p.sayEl); }
-  if (p.sayEl) { const on = show && p.sayT && (SHOT || Math.floor(performance.now() / 3500) % (p.sayN || 1) === (p.sayOrd || 0)); p.sayEl.style.display = on ? 'block' : 'none';
-    if (on) { if (p.sayEl.textContent !== p.sayT) p.sayEl.textContent = p.sayT; p.sayEl.style.left = p.tag.style.left; p.sayEl.style.top = (parseFloat(p.tag.style.top) - 26 - (p.bubT ? 24 : 0)) + 'px'; } } if (!p.bub) return; const sb = show && p.bubT; p.bub.style.display = sb ? 'block' : 'none'; if (sb) { if (p.bub.textContent !== p.bubT) p.bub.textContent = p.bubT; p.bub.style.left = p.tag.style.left; p.bub.style.top = (parseFloat(p.tag.style.top) - 24) + 'px'; } }); }
+  if (p.sayEl) { const on = !!(show && p.sayT && (SHOT || phase % (p.sayN || 1) === (p.sayOrd || 0))); showOverlay(p.sayEl, on, slot, 'sayOn');
+    if (on) { textOverlay(p.sayEl, p.sayT, slot, 'sayTxt'); placeOverlay(p.sayEl, x, y - 26 - (p.bubT ? 24 : 0), slot, 'sx', 'sy'); } } if (!p.bub) return; const sb = !!(show && p.bubT); showOverlay(p.bub, sb, slot, 'bubOn'); if (sb) { textOverlay(p.bub, p.bubT, slot, 'bubTxt'); placeOverlay(p.bub, x, y - 24, slot, 'bx', 'by'); } }); }
 
 const info = document.getElementById('info'); document.getElementById('ix').onclick = () => info.style.display = 'none';
 function focusFloor(fid) { if (fid === 'all' || floorY[fid] === undefined) { camHome(towerH); const k = new THREE.Vector3().copy(target), c = new THREE.Vector3().copy(camPos); camera.position.copy(from.p); controls.target.copy(from.t); target.copy(k); camPos.copy(c); tweenT = 0; return; }
@@ -715,7 +743,12 @@ renderer.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot
   if (ray.intersectObject(world, true).length) info.style.display = 'block'; });
 window.P7_pickShot = id => { if (window.P7_pick) window.P7_pick(id); };
 
-function resize() { const w = box.clientWidth || 800, h = box.clientHeight || 600; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function resize() { const w = box.clientWidth || 800, h = box.clientHeight || 600; renderer.setSize(w, h, false); if (composer) { composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); } camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function publishMode() { const el = document.documentElement; el.dataset.bloom = useBloom ? '1' : '0'; el.dataset.lite = LITE ? '1' : '0'; el.dataset.q = quality === 'save' ? 'save' : 'high'; }
+let qBtn = null;
+function setMode(mode) { quality = mode === 'save' ? 'save' : 'high'; writeQuality(quality); useBloom = !LITE && quality !== 'save'; renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'save' ? 1 : (LITE ? 1.25 : 2))); resize(); if (qBtn) qBtn.set(quality); publishMode(); }
+if (!SHOT) { qBtn = mountQualityButton(setMode); qBtn.set(quality === 'save' ? 'save' : 'high'); }
+publishMode();
 addEventListener('resize', resize); resize();
 const clock = new THREE.Clock(); let last = 0;
 { // SRG team (16 external members): 8 on 2F, 8 on 4F, on the standard 3x3 desk grid. Skins used exactly as submitted; gold member lanyard is system-added geometry.
@@ -744,9 +777,20 @@ if (false) { const y = floorY['RF']; controls.minDistance = 1; tweenT = 1; targe
 setRoster(withCatPreview(ROSTER_FALLBACK));
 fetch('roster.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(r => { if (r && r.residents) { setRoster(withCatPreview(r)); people(0, 0); } }).catch(() => {});
 for (let k = 0; k < 90; k++) people(1 / 30, k / 30);
-function loop() { requestAnimationFrame(loop); const t = clock.getElapsedTime(), dt = Math.min(.1, t - last); last = t; if (!SHOT) people(dt * SPD, t); if (window.botStep) botStep(SHOT ? 0 : dt, SHOT ? 0 : t);
+function charSig() { let s = 0; for (let i = 0; i < RES.length; i++) s += RES[i].x + RES[i].z * 2 + RES[i].y; for (let i = 0; i < PEOPLE.length; i++) s += PEOPLE[i].x * .5 + PEOPLE[i].z; const bots = window.BOTS; if (bots) for (let i = 0; i < bots.length; i++) s += bots[i].x + bots[i].z * 2; return s; }
+let perfRi = { calls: 0, triangles: 0 }, lastDt = 0;
+function noteSceneInfo() { perfRi.calls = renderer.info.render.calls; perfRi.triangles = renderer.info.render.triangles; }
+function renderView() { if (useBloom && composer) composer.render(); else { renderer.render(scene, camera); noteSceneInfo(); } }
+window.P7_perf = () => ({ calls: perfRi.calls, triangles: perfRi.triangles, memory: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }, dt: lastDt, rawDt, resumeRaw: window.P7_resumeRaw, bloom: !!useBloom, lite: !!LITE, pixelRatio: renderer.getPixelRatio(), shadowAuto: renderer.shadowMap.autoUpdate, mapSize: moon.shadow.mapSize.x, damping: controls.dampingFactor, antialias: !!renderer.getContext().getContextAttributes().antialias, preserveDrawingBuffer: !!renderer.getContext().getContextAttributes().preserveDrawingBuffer });
+const shadowGate = makeShadowGate();
+let rafId = 0, looping = false;
+let resumeMark = 0, rawDt = 0;
+function loop() { rafId = requestAnimationFrame(loop); const t = clock.getElapsedTime(); rawDt = t - last; const dt = Math.min(.1, rawDt); last = t; lastDt = dt; if (resumeMark) { window.P7_resumeRaw = rawDt; resumeMark = 0; } if (!SHOT) people(dt * SPD, t); if (window.botStep) botStep(SHOT ? 0 : dt, SHOT ? 0 : t);
   if (tweenT < 1) { tweenT = Math.min(1, tweenT + dt / .8); const k = 1 - Math.pow(1 - tweenT, 3); camera.position.lerpVectors(from.p, camPos, k); controls.target.lerpVectors(from.t, target, k); }
-  controls.update(); if (camera.position.y < 1.2) { camera.position.y = 1.2; } tags(); composer.render(); }
+  controls.update(); if (camera.position.y < 1.2) { camera.position.y = 1.2; } if (LITE) syncFloorLights(); if (!SHOT && shadowGate(camera, charSig())) renderer.shadowMap.needsUpdate = true; tags(); renderView(); }
+function resumeLoop() { if (looping) return; looping = true; last = clock.getElapsedTime(); resumeMark = 1; loop(); }
+function pauseLoop() { looping = false; if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
+if (!SHOT) document.addEventListener('visibilitychange', () => { if (document.hidden) pauseLoop(); else resumeLoop(); });
 { // city skyline: flat silhouettes in 3 depths, unlit, no shadows, not clickable
   let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const LAY = [{ z: -95, c: 0x1B3D66, hMin: 6, hMax: 20, w: [5, 11] }, { z: -150, c: 0x285886, hMin: 10, hMax: 32, w: [7, 15] }, { z: -220, c: 0x3C70A2, hMin: 14, hMax: 46, w: [9, 20] }];
@@ -762,7 +806,7 @@ function loop() { requestAnimationFrame(loop); const t = clock.getElapsedTime(),
   WIN.forEach((p, i) => { o.position.set(p[0], p[1], p[2]); o.updateMatrix(); wm.setMatrixAt(i, o.matrix); }); wm.raycast = () => {}; sky.add(wm);
   scene.add(sky); }
 { // big ground: one 2-tri plane to the skyline and beyond; inner part keeps the plaza look, far part fades into fog
-  const gm = new THREE.MeshStandardMaterial({ color: 0x3E4C5E, roughness: 1 });
+  const gm = new THREE.MeshLambertMaterial({ color: 0x3E4C5E });
   const gp = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), gm); gp.position.y = -.21; gp.receiveShadow = true; gp.raycast = () => {}; gp.name = 'GROUND_far'; scene.add(gp);
   scene.fog = new THREE.Fog(0x1B3D66, 300, 900); }
 
@@ -804,7 +848,7 @@ Promise.allSettled([
   import('./floors67.js').then(m => m.initFloors67({ THREE, scene, floorY, T, SHOT, Q, camera, controls, camPos, target, mergeStatic })), // 預覽：6F 網紅間、7F 戰情室
   import('./ceo8f.js').then(m => m.initCeo8F({ THREE, scene, floorY, T, SHOT, Q, camera, controls, camPos, target })), // 預覽 ceo-office：8F 總經理室（公開＝霧面玻璃，團隊觀看＝內裝）
   import('./lite_building.js').then(m => m.initLiteBuilding({ THREE, scene, SHOT, Q, camera, controls, camPos, target, mergeStatic })) // 紅九九 Lite：1F 店面、2F 電商、3F 辦公室
-]).then(() => { renderer.compile(scene, camera); });
+]).then(() => { renderer.compile(scene, camera); window.P7_booted = 1; if (!SHOT && !LITE && quality === '') setTimeout(() => watchAvgFps(2500, fps => { window.P7_bootFps = Math.round(fps * 10) / 10; if (fps < 45 && readQuality() !== 'high') setMode('save'); }), 500); else window.P7_bootFps = null; });
 function stats() { let tris = 0, meshes = 0; scene.updateMatrixWorld(true); scene.traverse(x => { if (!x.isMesh || !x.visible || (x.material && x.material.visible === false)) return; meshes++; const g = x.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (x.isInstancedMesh ? x.count : 1); }); return { tris: Math.round(tris), meshes }; }
 window.Tower = { stats, scene };
 if (SHOT === 'close') { const y = floorY['3F']; controls.minDistance = 1; tweenT = 1; target.set(-7.5, y + .9, -2.6); camPos.set(-7.5, y + 3.4, 9.5); camera.position.copy(camPos); controls.target.copy(target); }
@@ -837,7 +881,7 @@ if (SHOT === 'annexground') { const y = floorY['1F']; controls.minDistance = 1; 
 if (SHOT === 'read5') { const y = floorY['5F']; controls.minDistance = 1; tweenT = 1; target.set(6, y + 1, 2.5); camPos.set(6, y + 4, 10.5); camera.position.copy(camPos); controls.target.copy(target); }
 if (SHOT === 'info') info.style.display = 'block';
 document.title = 'STATS=' + JSON.stringify(stats());
-loop();
+resumeLoop();
 
 </script>
 <script src="status_config.js"></script><script src="status_poll.js"></script><script src="team_board.js"></script></body></html>
