@@ -3,7 +3,8 @@
 // 顏色：品牌紅 #B53131（招牌、雨遮緣、旗、椅、燈線）、米白與淺木（牆、地、桌）、墨黑 #231815（角柱、門框、文字）。
 // 招牌只寫純文字「紅九九Lite」，不是標誌、不加特效。菜單燈箱只寫品名。
 // 外牆呼吸燈條在 lightstrip.js，跟主棟同一組時鐘（1F 不延後、2F 0.3 秒、3F 0.6 秒）。
-// 截圖：?shot=lite 外觀、?shot=lite1 店面、?shot=lite2 電商、?shot=lite3 辦公室、?shot=literoof 屋頂。?shot=liteall 用首頁全景（人物凍結）。
+// 截圖：?shot=lite 外觀、?shot=lite1 店面、?shot=lite2 電商、?shot=lite3 辦公室、?shot=literoof 屋頂、?shot=liteheli 停機坪。?shot=liteall 用首頁全景（人物凍結）。
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export function initLiteBuilding(ctx) {
   const A = window.P7_annex;
   if (!A || !A.box || !A.floors) return;
@@ -11,6 +12,7 @@ export function initLiteBuilding(ctx) {
   const { x0, x1, z0, z1, cx, cz } = A.box, floors = A.floors;
   const bw = x1 - x0, bd = z1 - z0, H1 = floors[0].h, roofTop = floors[2].y + floors[2].h;
   const grp = new THREE.Group(); grp.name = 'LITE_HONG99'; scene.add(grp); A.grp = grp;
+  let heliPad = null, heliSock = null;
   const M = {
     red: new THREE.MeshLambertMaterial({ color: 0xB53131 }),
     ink: new THREE.MeshLambertMaterial({ color: 0x231815 }),
@@ -206,15 +208,18 @@ export function initLiteBuilding(ctx) {
   box(bw - .28, .07, .24, cx, cope, z0 + inset, M.red, true);
   box(.24, .07, bd - .55, x0 + inset, cope, cz, M.red, true);
   box(.24, .07, bd - .55, x1 - inset, cope, cz, M.red, true);
-  box(2.5, 1.0, 1.45, cx - 5.5, py + .5, cz - 2.8, M.hvac);
-  for (let i = 0; i < 4; i++) box(2.1, .035, .03, cx - 5.5, py + .28 + i * .2, cz - 2.8 + .74, M.ink, true);
-  [[cx + 3.2, cz - 1.5, 1], [cx + 6.2, cz + 1.4, .85], [cx - 1.2, cz + 2.2, .95]].forEach(([x, z, s]) => {
+  // 機電箱與三盆綠植讓到左側與後角，把中央偏右的淨空留給停機坪。前緣兩面素色紅旗不動。
+  const hvacX = cx - 7.35, hvacZ = cz - 5.15;
+  box(2.5, 1.0, 1.45, hvacX, py + .5, hvacZ, M.hvac);
+  for (let i = 0; i < 4; i++) box(2.1, .035, .03, hvacX, py + .28 + i * .2, hvacZ + .74, M.ink, true);
+  [[cx - 4.35, cz + 5.35, 1], [cx - 10.05, cz + 4.45, .85], [cx + 8.75, cz - 5.4, .95]].forEach(([x, z, s]) => {
     cyl(.34 * s, .28 * s, .4, x, py + .2, z, M.wood2, 10); ico(.48 * s, x, py + .62, z, M.plant); ico(.3 * s, x, py + .95, z, M.plant2);
   });
   [[x0 + 1.7, 1], [x1 - 1.7, -1]].forEach(([x, dir]) => {
     cyl(.03, .03, 1.55, x, py + .78, z1 - .85, M.ink, 8);
     box(.78, .42, .03, x + dir * .46, py + 1.32, z1 - .85, M.red, true);
   });
+  buildHelipad();
 
   // ---------- 1F 店面：一個人安靜用餐 ----------
   const g1 = .22;
@@ -358,5 +363,197 @@ export function initLiteBuilding(ctx) {
   aim('lite2', [cx + 2.6, g2y + 1.15, cz + .6], [cx - 1.6, g2y + 1.7, 8.0], 50);
   aim('lite3', [cx - 1.8, g3y + 1.15, cz + .2], [cx + 2.8, g3y + 1.65, 7.6], 48);
   aim('literoof', [cx, roofTop + 1.2, cz + .4], [cx + 1.5, roofTop + 11, z1 + 14], 52);
+  if (heliPad) {
+    if (innerWidth < innerHeight) aim('liteheli', [heliPad.x, heliPad.y + 1.3, heliPad.z], [heliPad.x - 2.2, heliPad.y + 13.5, heliPad.z + 14], 46);
+    else aim('liteheli', [heliPad.x + .2, heliPad.y + 1.15, heliPad.z - .15], [heliPad.x - 7.2, heliPad.y + 5.6, heliPad.z + 8.6], 34);
+  }
   if (mergeStatic) mergeStatic(grp, false, true);
+  if (window.P7_heli && window.P7_heli.main) {
+    const h = window.P7_heli;
+    h.rotorsKept = !!(h.main.parent && h.main.children.length && h.tail.parent && h.tail.children.length);
+    let lights = 0; grp.traverse(o => { if (o.isLight) lights++; }); h.lights = lights;
+  }
+
+  function buildHelipad() {
+  // 停機坪、幾何 H、降落燈、風向袋、屋頂出入口，以及停在坪上的低面數直升機。
+  // 旋翼放在 userData.dyn 的群組裡，靜態合併不會把它們烘進去。不加點光源。
+  const econ = document.documentElement.dataset.lite === '1' || document.documentElement.dataset.q === 'save';
+  const seg = econ ? 20 : 36;
+  const padX = cx + 2.05, padZ = cz - 0.15, padR = 4;
+  const padBaseY = py + .05, padTop = py + .12;
+  heliPad = { x: padX, y: padTop, z: padZ };
+  const PAD = new THREE.MeshLambertMaterial({ color: 0xCFC7BB });
+  const RIM = new THREE.MeshLambertMaterial({ color: 0xA3988C });
+  const DASH = new THREE.MeshLambertMaterial({ color: 0xF0C75E, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const HMAT = new THREE.MeshLambertMaterial({ color: 0xFFFFFF, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const LAMP_PAD = new THREE.MeshStandardMaterial({ color: 0xFFF4D8, emissive: 0xFFD9A0, emissiveIntensity: econ ? .22 : 1.15, roughness: .35 });
+  LAMP_PAD.name = 'HELI_LAMP';
+  const BODY = new THREE.MeshLambertMaterial({ color: 0xDB6A41 });
+  const FIN = new THREE.MeshLambertMaterial({ color: 0xFFF8F4 });
+  const DARK = new THREE.MeshLambertMaterial({ color: 0x3B3F45 });
+  const GLASS = new THREE.MeshLambertMaterial({ color: 0xBFE3F0, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide });
+  const deck = (r, h, y, mat, cast) => {
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat);
+    o.position.set(padX, y, padZ); o.castShadow = !!cast; o.receiveShadow = true; o.raycast = () => {}; grp.add(o); return o;
+  };
+  deck(padR, .1, padBaseY, RIM, false);
+  deck(padR - .2, .025, padTop - .012, PAD, false);
+  const mark = (w, h, d, x, z, mat) => {
+    const o = box(w, h, d, x, padTop + .02, z, mat, true);
+    return o;
+  };
+  const hGap = 1.12, hW = .48, hL = 3.15;
+  mark(hW, .03, hL, padX - hGap, padZ, HMAT);
+  mark(hW, .03, hL, padX + hGap, padZ, HMAT);
+  mark(hGap * 2, .03, hW, padX, padZ, HMAT);
+  const dashes = 12, dashR = 3.2;
+  for (let i = 0; i < dashes; i++) {
+    const a = (i / dashes) * Math.PI * 2;
+    const o = mark(.62, .022, .12, padX + Math.cos(a) * dashR, padZ + Math.sin(a) * dashR, DASH);
+    if (o) o.rotation.y = -a - Math.PI / 2;
+  }
+  const lampN = 12, lampR = 3.78;
+  for (let i = 0; i < lampN; i++) {
+    const a = (i / lampN) * Math.PI * 2 + .12;
+    const lx = padX + Math.cos(a) * lampR, lz = padZ + Math.sin(a) * lampR;
+    box(.26, .03, .26, lx, padTop + .012, lz, M.ink, true);
+    const o = box(.16, .04, .16, lx, padTop + .04, lz, LAMP_PAD, true);
+    if (o) o.castShadow = false;
+  }
+  roofHatch(cx - 7.55, cz + 3.45);
+  windSock(cx - 10.15, cz - 1.85, econ);
+  const heli = parkHelicopter(padX, padTop, padZ, { BODY, FIN, DARK, GLASS, econ });
+  let econNow = econ;
+  const mainPivot = heli.main, tailPivot = heli.tail, sock = heli.sock;
+  window.P7_heli = { faces: heli.faces, padR, x: padX, y: padTop, z: padZ, main: mainPivot, tail: tailPivot, glassOpacity: GLASS.opacity };
+  window.P7_heliStep = function (dt, t) {
+    const e = document.documentElement.dataset.lite === '1' || document.documentElement.dataset.q === 'save';
+    if (e !== econNow) { econNow = e; LAMP_PAD.emissiveIntensity = e ? .22 : 1.15; if (e && sock) sock.rotation.y = sock.userData.restY || 0; }
+    if (!dt) return;
+    mainPivot.rotation.y += dt * (e ? .3 : .58);
+    tailPivot.rotation.x += dt * (e ? 1.15 : 2.25);
+    if (!e && sock) sock.rotation.y = (sock.userData.restY || 0) + Math.sin(t * .65) * .22;
+  };
+  function roofHatch(x, z) {
+    const y0 = py;
+    box(1.55, .1, 1.15, x, y0 + .05, z, M.cream2);
+    box(1.4, 1.42, .08, x, y0 + .82, z - .48, M.cream);
+    box(.08, 1.42, .96, x - .66, y0 + .82, z, M.cream);
+    box(.08, 1.42, .96, x + .66, y0 + .82, z, M.cream);
+    box(1.55, .08, 1.15, x, y0 + 1.56, z, M.cream2);
+    box(1.62, .05, .12, x, y0 + 1.52, z + .54, M.red, true);
+    box(.86, 1.22, .05, x, y0 + .72, z + .46, M.ink);
+    box(.1, .04, .05, x + .26, y0 + .78, z + .52, M.wood3, true);
+    box(.95, .04, .42, x, y0 + .04, z + .88, M.cream2, true);
+  }
+  function windSock(x, z, low) {
+    cyl(.04, .045, 1.62, x, py + .81, z, M.ink, low ? 6 : 8);
+    box(.46, .045, .045, x + .2, py + 1.64, z, M.ink, true);
+    const sock = new THREE.Group(); sock.userData.dyn = 1; sock.userData.restY = .35;
+    sock.position.set(x + .42, py + 1.64, z); sock.rotation.y = .35; grp.add(sock);
+    const n = low ? 5 : 7, hang = new THREE.Group(); hang.rotation.z = -Math.PI / 2 - .45; sock.add(hang);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.13, .74, n), M.red);
+    cone.geometry.translate(0, .37, 0); cone.castShadow = true; cone.raycast = () => {}; hang.add(cone);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.11, .12, .08, n), M.cream);
+    band.position.y = .12; band.castShadow = false; band.raycast = () => {}; hang.add(band);
+    heliSock = sock;
+  }
+
+  function parkHelicopter(padX, padTop, padZ, C) {
+  const { BODY, FIN, DARK, GLASS, econ } = C;
+  const hubSeg = econ ? 6 : 10;
+  let faces = 0;
+  const add = (geo, mat, x, y, z, rot, parent) => {
+    faces += (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+    const o = new THREE.Mesh(geo, mat);
+    o.position.set(x, y, z);
+    if (rot) o.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
+    o.castShadow = mat !== GLASS; o.receiveShadow = mat !== GLASS; o.raycast = () => {};
+    (parent || grp).add(o);
+    if (mat === GLASS) o.renderOrder = 3;
+    return o;
+  };
+  const put = (w, h, d, x, y, z, mat, rot) => add(new THREE.BoxGeometry(w, h, d), mat, padX + x, padTop + y, padZ + z, rot);
+  // 滑橇露出機身兩側，從上方才看得清楚
+  put(.08, .06, 2.55, -.72, .05, .15, DARK); put(.08, .06, 2.55, .72, .05, .15, DARK);
+  put(1.5, .045, .055, 0, .22, .85, DARK); put(1.5, .045, .055, 0, .22, -.5, DARK);
+  [[-.68, .7], [.68, .7], [-.68, -.4], [.68, -.4]].forEach(([x, z]) => put(.045, .36, .045, x, .24, z, DARK));
+  // 機身、尾桁、水平尾翼。機頭用一個下坡的楔形，不要再疊一塊方盒。
+  put(1.2, .42, 1.7, 0, .6, -.15, BODY);
+  put(1.05, .52, 1.15, 0, 1.0, -.42, BODY);
+  add(prism(.88, .28, .58), BODY, padX, padTop + .46, padZ + .95);
+  put(.52, .24, .9, 0, 1.4, -.28, BODY);
+  const boom = new THREE.CylinderGeometry(.065, .12, 2.85, econ ? 6 : 10);
+  add(boom, BODY, padX, padTop + .88, padZ - 1.85, [-Math.PI / 2, 0, 0]);
+  put(1.5, .05, .28, 0, .9, -3.15, BODY);
+  // 垂直尾翼與淺色飾帶
+  put(.06, .92, .7, 0, 1.32, -3.18, FIN);
+  put(.025, .08, 1.35, -.62, .78, .05, FIN); put(.025, .08, 1.35, .62, .78, .05, FIN);
+  put(.9, .06, .06, 0, .62, 1.28, FIN);
+  // 座艙裡襯，玻璃才有顏色可透
+  put(.78, .4, .62, 0, 1.02, .52, DARK);
+  // 玻璃：前擋在深色座艙前面、略後傾；左右各一扇貼在艙外
+  const glass = [];
+  glass.push(put(.9, .46, .04, 0, 1.14, .92, GLASS, [-.7, 0, 0]));
+  glass.push(put(.035, .36, .7, -.55, 1.02, .4, GLASS));
+  glass.push(put(.035, .36, .7, .55, 1.02, .4, GLASS));
+  bakeIntoOne(glass, GLASS);
+  // 主旋翼、尾旋翼各自一組，不進靜態合併
+  const main = new THREE.Group(); main.name = 'HELI_ROTOR_MAIN'; main.userData.dyn = 1;
+  main.position.set(padX, padTop + 1.95, padZ - .05); main.rotation.y = .62; grp.add(main);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, .42, hubSeg), DARK); mast.position.y = -.24;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .08, hubSeg), DARK);
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(3.32, .028, .2), DARK); b1.position.x = 1.74; b1.rotation.z = .04;
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(3.32, .028, .2), DARK); b2.position.x = -1.74; b2.rotation.z = -.04;
+  spinTogether(main, [mast, hub, b1, b2], DARK);
+  const tail = new THREE.Group(); tail.name = 'HELI_ROTOR_TAIL'; tail.userData.dyn = 1;
+  tail.position.set(padX - .14, padTop + 1.4, padZ - 3.18); tail.rotation.x = .7; grp.add(tail);
+  const th = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .08, hubSeg), DARK); th.rotation.z = Math.PI / 2;
+  const t1 = new THREE.Mesh(new THREE.BoxGeometry(.03, .72, .11), DARK); t1.position.y = .38;
+  const t2 = new THREE.Mesh(new THREE.BoxGeometry(.03, .72, .11), DARK); t2.position.y = -.38;
+  spinTogether(tail, [th, t1, t2], DARK);
+  [mast, hub, b1, b2, th, t1, t2].forEach(m => { faces += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; m.geometry.dispose(); });
+  return { faces: Math.round(faces), main, tail, sock: heliSock };
+  function spinTogether(parent, parts, mat) {
+    const geos = parts.map(m => {
+      m.updateMatrix();
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      g.deleteAttribute('uv'); g.applyMatrix4(m.matrix); return g;
+    });
+    const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat);
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.raycast = () => {}; mesh.userData.dyn = 1;
+    parent.add(mesh);
+    geos.forEach(g => g.dispose());
+  }
+  function bakeIntoOne(meshes, mat) {
+    grp.updateMatrixWorld(true);
+    const geos = meshes.filter(Boolean).map(m => {
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      g.deleteAttribute('uv'); g.applyMatrix4(m.matrixWorld); return g;
+    });
+    meshes.forEach(m => { if (m && m.parent) m.parent.remove(m); if (m) m.geometry.dispose(); });
+    if (!geos.length) return;
+    const o = new THREE.Mesh(mergeGeometries(geos, false), mat);
+    o.castShadow = false; o.receiveShadow = false; o.raycast = () => {}; o.renderOrder = 3; grp.add(o);
+    geos.forEach(g => g.dispose());
+  }
+  function prism(w, h, d) {
+    const x = w / 2, z0 = -d / 2, z1 = d / 2;
+    const v = new Float32Array([
+      -x, 0, z0, -x, h, z0, -x, 0, z1,
+      x, 0, z1, x, h, z0, x, 0, z0,
+      -x, 0, z0, -x, 0, z1, x, 0, z1,
+      -x, 0, z0, x, 0, z1, x, 0, z0,
+      -x, 0, z0, x, 0, z0, x, h, z0,
+      -x, 0, z0, x, h, z0, -x, h, z0,
+      -x, h, z0, x, h, z0, x, 0, z1,
+      -x, h, z0, x, 0, z1, -x, 0, z1
+    ]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+  }
+  }
 }
