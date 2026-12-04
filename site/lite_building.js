@@ -175,8 +175,8 @@ export function initLiteBuilding(ctx) {
   box(.04, .18, .05, cx + .14, 1.15, z1 + .08, M.wood3, true);
   const mullion = (xa, xb) => { for (let x = xa + 2.15; x < xb - .4; x += 2.15) box(.05, glassTop - .36, .05, x, (.3 + glassTop) / 2, z1 + .01, M.wood2, true); };
   mullion(x0 + .55, dL - .06); mullion(dR + .06, x1 - .55);
-  facade('z', x0 + .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, 2.7, 2, .7), -1);
-  facade('z', x1 - .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, 2.7, 2, .7), 1);
+  facade('z', x0 + .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, glassTop - .2, 2, .7), -1);
+  facade('z', x1 - .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, glassTop - .2, 2, .7), 1);
   facade('x', z0 + .08, x0 + .15, x1 - .15, .18, H1, .16, [], -1);
   // 2F、3F：四面開窗，前面窗較大，室內從外面看得進來
   floors.slice(1).forEach(f => {
@@ -197,7 +197,7 @@ export function initLiteBuilding(ctx) {
 
   // ---------- 屋頂：女兒牆、紅壓頂、機電箱、植栽、兩面素色紅旗 ----------
   const py = roofTop + .2;
-  box(bw - .28, .2, bd - .28, cx, roofTop + .1, cz, M.cream, true); // 內縮，不蓋住 3F 燈條
+  box(bw - .28, .2, bd - .28, cx, roofTop + .1, cz, M.cream); // 樓板擋光：直升機影子落在屋頂，不穿到 3F
   const inset = .28, ph = .7;
   box(bw - .36, ph, .16, cx, py + ph / 2, z1 - inset, M.cream);
   box(bw - .36, ph, .16, cx, py + ph / 2, z0 + inset, M.cream);
@@ -209,10 +209,10 @@ export function initLiteBuilding(ctx) {
   box(.24, .07, bd - .55, x0 + inset, cope, cz, M.red, true);
   box(.24, .07, bd - .55, x1 - inset, cope, cz, M.red, true);
   // 機電箱與三盆綠植讓到左側與後角，把中央偏右的淨空留給停機坪。前緣兩面素色紅旗不動。
-  const hvacX = cx - 7.35, hvacZ = cz - 5.15;
+  const hvacX = cx - 6.2, hvacZ = cz - 4.15;
   box(2.5, 1.0, 1.45, hvacX, py + .5, hvacZ, M.hvac);
   for (let i = 0; i < 4; i++) box(2.1, .035, .03, hvacX, py + .28 + i * .2, hvacZ + .74, M.ink, true);
-  [[cx - 4.35, cz + 5.35, 1], [cx - 10.05, cz + 4.45, .85], [cx + 8.75, cz - 5.4, .95]].forEach(([x, z, s]) => {
+  [[cx - 3.4, cz + 4.15, 1], [cx - 8.1, cz + 2.6, .85], [cx + 7.2, cz - 4.15, .95]].forEach(([x, z, s]) => {
     cyl(.34 * s, .28 * s, .4, x, py + .2, z, M.wood2, 10); ico(.48 * s, x, py + .62, z, M.plant); ico(.3 * s, x, py + .95, z, M.plant2);
   });
   [[x0 + 1.7, 1], [x1 - 1.7, -1]].forEach(([x, dir]) => {
@@ -359,6 +359,7 @@ export function initLiteBuilding(ctx) {
   }
   const g2y = floors[1].y, g3y = floors[2].y;
   aim('lite', [cx, 6.6, cz], [cx + 13, 9.2, z1 + 22], 34);
+  aim('litealign', [(cx + 8), 8.2, cz - 1], [cx - 22, 8.6, cz + 10], 30);
   aim('lite1', [cx - .4, g1 + 1.35, cz - 1.2], [cx + .2, g1 + 1.65, 8.6], 50);
   aim('lite2', [cx + 2.6, g2y + 1.15, cz + .6], [cx - 1.6, g2y + 1.7, 8.0], 50);
   aim('lite3', [cx - 1.8, g3y + 1.15, cz + .2], [cx + 2.8, g3y + 1.65, 7.6], 48);
@@ -379,7 +380,7 @@ export function initLiteBuilding(ctx) {
   // 旋翼放在 userData.dyn 的群組裡，靜態合併不會把它們烘進去。不加點光源。
   const econ = document.documentElement.dataset.lite === '1' || document.documentElement.dataset.q === 'save';
   const seg = econ ? 20 : 36;
-  const padX = cx + 2.05, padZ = cz - 0.15, padR = 4;
+  const padX = cx + 1.35, padZ = cz - 0.2, padR = 4;
   const padBaseY = py + .05, padTop = py + .12;
   heliPad = { x: padX, y: padTop, z: padZ };
   const PAD = new THREE.MeshLambertMaterial({ color: 0xCFC7BB });
@@ -420,8 +421,8 @@ export function initLiteBuilding(ctx) {
     const o = box(.16, .04, .16, lx, padTop + .04, lz, LAMP_PAD, true);
     if (o) o.castShadow = false;
   }
-  roofHatch(cx - 7.55, cz + 3.45);
-  windSock(cx - 10.15, cz - 1.85, econ);
+  roofHatch(cx - 6.3, cz + 2.35);
+  windSock(cx - 8.3, cz - 1.15, econ);
   const heli = parkHelicopter(padX, padTop, padZ, { BODY, FIN, DARK, GLASS, econ });
   let econNow = econ;
   const mainPivot = heli.main, tailPivot = heli.tail, sock = heli.sock;
