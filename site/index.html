@@ -14,11 +14,10 @@ body.nogl #hint{display:none}
 .ntag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.88);color:#1F4E85;border:1px solid #F08A24;font-size:12px;white-space:nowrap;pointer-events:none;z-index:3;display:none}
 .say{position:absolute;left:0;top:0;transform:translate(-50%,-100%);max-width:200px;padding:4px 10px;border-radius:12px;background:#fff;color:#1F4E85;border:1.5px solid #2F80ED;font-size:12px;line-height:1.35;pointer-events:none;z-index:4;display:none;white-space:normal;text-align:center}.say:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#2F80ED;border-bottom:0}
 #qtog{position:absolute;top:10px;right:16px;z-index:4;min-height:28px;padding:2px 8px;border:0;border-radius:999px;background:rgba(20,18,20,.42);color:#d8cfc4;font:11px/1.4 -apple-system,"Noto Sans TC",sans-serif;cursor:pointer;opacity:.48;touch-action:manipulation}#qtog:hover,#qtog:focus{opacity:.95}
-.ntag .sti{margin-left:5px;font-size:13px}.ntag .sti i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:2px;vertical-align:0}#fbar{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:6px}#fbar button{min-width:52px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid rgba(233,199,123,.6);background:rgba(28,26,28,.72);color:#f3ece2;font-size:14px;cursor:pointer;touch-action:manipulation}#fbar button.on{background:rgba(240,138,36,.85);color:#fff;border-color:#F08A24}
+.ntag .sti{margin-left:5px;font-size:13px}.ntag .sti i{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:2px;vertical-align:0}#fbar{position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:row;align-items:flex-start;gap:8px}#fbar .fcol{display:flex;flex-direction:column;gap:6px}#fbar .flab{color:#E9C77B;font-size:12px;line-height:1.2;text-align:center;padding:0 2px 2px}#fbar button{min-width:52px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid rgba(233,199,123,.6);background:rgba(28,26,28,.72);color:#f3ece2;font-size:14px;cursor:pointer;touch-action:manipulation}#fbar button.on{background:rgba(240,138,36,.85);color:#fff;border-color:#F08A24}#fbarLite[hidden]{display:none}
 .ntag small{display:block;font-size:10px;color:#5A6B7D;text-align:center;line-height:1.2}
-#schedCap{position:absolute;left:10px;bottom:12px;z-index:5;color:#d8cfc4;font-size:11px;background:rgba(20,18,20,.6);padding:3px 10px;border-radius:10px;pointer-events:none}body.team #schedCap,body.nogl #schedCap{display:none}@media (max-width:640px){#schedCap{bottom:42px}}
 </style></head><body>
-<div id="three"></div><div id="fbar" role="group" aria-label="樓層"><button data-f="8F" title="總經理室">8F</button><button data-f="7F" title="戰情室">7F</button><button data-f="6F" title="網紅間">6F</button><button data-f="5F" title="季報書房">5F</button><button data-f="RF">4F</button><button data-f="3F">3F</button><button data-f="2F">2F</button><button data-f="1F">1F</button><button data-f="all" class="on">全景</button></div><button id="tvk" title="團隊" aria-label="團隊觀看">🔑</button><div id="hint">拖曳可微轉、滾輪縮放；點大樓看公司服務資訊</div><div id="schedCap">人物動作為作息演出，實際狀態見名牌</div>
+<div id="three"></div><div id="fbar" role="group" aria-label="樓層"><div class="fcol" aria-label="日上昇"><button data-f="8F" title="總經理室">8F</button><button data-f="7F" title="戰情室">7F</button><button data-f="6F" title="網紅間">6F</button><button data-f="5F" title="季報書房">5F</button><button data-f="RF">4F</button><button data-f="3F">3F</button><button data-f="2F">2F</button><button data-f="1F">1F</button><button data-f="all" class="on">全景</button></div><div class="fcol" id="fbarLite" hidden aria-label="紅九九"><div class="flab">紅九九</div><button data-f="LRF" title="紅九九屋頂">屋頂</button><button data-f="L3" title="紅九九 3F">3F</button><button data-f="L2" title="紅九九 2F">2F</button><button data-f="L1" title="紅九九 1F">1F</button></div></div><button id="tvk" title="團隊" aria-label="團隊觀看">🔑</button><div id="hint">拖曳可微轉、滾輪縮放；點大樓看公司服務資訊</div>
 <div id="info" role="dialog"><h2>公司服務資訊<button id="ix" aria-label="關閉">×</button></h2><div class="b">
 <span class="ex">範例文字・待填入</span>
 <p>【範例】這裡放公司簡介，一到兩句話說明我們是誰、做什麼。</p>
@@ -211,7 +210,7 @@ const WINE = nm('SIGN_wine', 0x2F6FB3);
 function syncFloorLights() {
   if (!LITE || !floorLights.length) return;
   const on = document.querySelector('#fbar button.on'), pick = on && on.dataset.f;
-  if (!pick || pick === 'all') { floorLights.forEach(L => { L.visible = true; }); return; }
+  if (!pick || pick === 'all' || pick.charAt(0) === 'L') { floorLights.forEach(L => { L.visible = true; }); return; }
   const ids = Object.keys(floorY).sort((a, b) => floorY[a] - floorY[b]), i = ids.indexOf(pick);
   floorLights.forEach(L => { const j = ids.indexOf(L.userData.fid); L.visible = i >= 0 && j >= 0 && Math.abs(j - i) <= 1; });
 }
@@ -660,17 +659,20 @@ for (let i = 0; i < 3; i++) makeCar(i);
     ctx.fillStyle = '#1B2430'; ctx.font = 'bold 54px sans-serif'; ctx.fillText(n ? n + ' 位外出中' : '全員在樓內', 256, 160); ctx.fillStyle = '#5A6B7D'; ctx.font = '28px sans-serif'; ctx.fillText('作息演出・實際狀態見名牌', 256, 248); // v0.6：看板只顯示人數，不列名字（名字＋狀態只在名牌）
     tex.needsUpdate = true; };
   draw(); setInterval(draw, 1000); window.P7_outBoard = draw; }
-{ // 紅九九 Lite：大樓左側第二棟。基地 24.5×16.33（約主棟 30×20 的 2/3）。兩棟之間留一條前後貫通的空通道，寬度＝車寬＋兩側各 0.6 m，從主棟左牆外緣量到本棟右牆。?annex=0 可關閉。樓體在 lite_building.js。
+{ // 紅九九 Lite：大樓左側第二棟。面積改為原來 24.5×16.33 的 75%（寬、深各乘 √0.75），樓層高度不變。右牆貼著車道通道，正面跟日上昇對齊。?annex=0 可關閉。樓體在 lite_building.js。
   if (Q.get('annex') !== '0') {
     const CARW = CARS.length ? +(() => { const b = new THREE.Box3().setFromObject(CARS[0].g); return b.max.z - b.min.z; })().toFixed(2) : 1.85, PMARG = .6, PASS = +(CARW + 2 * PMARG).toFixed(2), WALLX = -W1 / 2;
-    const AX1 = WALLX - PASS - 1.2, AX0 = AX1 - 24.5, AZ0 = -6.33, AZ1 = 10, H1 = 5.2, HU = 4.5; // 1F 店面稍高，2F／3F 同高；AX1 是右牆（靠通道那側）
+    const LITE_S = Math.sqrt(.75), LITE_W = +(24.5 * LITE_S).toFixed(2), LITE_D = +(16.33 * LITE_S).toFixed(2);
+    const AX1 = WALLX - PASS - 1.2, AX0 = +(AX1 - LITE_W).toFixed(2), AZ1 = 10, AZ0 = +(AZ1 - LITE_D).toFixed(2), H1 = 5.2, HU = 4.5;
     const CX = (AX0 + AX1) / 2, CZ = (AZ0 + AZ1) / 2, signY = 4.08;
     window.P7_annex = {
       bounds: [AX0, AX1, AZ0, AZ1], sign: [CX, signY, AZ1 + .12], signY,
       carW: CARW, margin: PMARG, pass: PASS, wallX: WALLX, passX: [AX1, WALLX], plinthX0: -47,
-      box: { x0: AX0, x1: AX1, z0: AZ0, z1: AZ1, cx: CX, cz: CZ, w: AX1 - AX0, d: AZ1 - AZ0 },
-      floors: [{ id: '1F', y: 0, h: H1 }, { id: '2F', y: H1, h: HU }, { id: '3F', y: H1 + HU, h: HU }]
+      box: { x0: AX0, x1: AX1, z0: AZ0, z1: AZ1, cx: CX, cz: CZ, w: +(AX1 - AX0).toFixed(2), d: +(AZ1 - AZ0).toFixed(2) },
+      floors: [{ id: '1F', y: 0, h: H1 }, { id: '2F', y: H1, h: HU }, { id: '3F', y: H1 + HU, h: HU }],
+      foot: { w: LITE_W, d: LITE_D, area: +(LITE_W * LITE_D).toFixed(2), was: [24.5, 16.33], scale: +LITE_S.toFixed(4) }
     };
+    const liteBar = document.getElementById('fbarLite'); if (liteBar) liteBar.hidden = false;
   } }
 { // 1F 廁所：面對大樓左後方，後牆開一扇小門＋門外小房間（沒屋頂；正常視角被鎖看不到大樓後方）
   const y = floorY['1F'], g = new THREE.Group(), M = c => new THREE.MeshLambertMaterial({ color: c }), WALL = M(0xE3E8EE), DOOR = M(0x2F6FB3);
@@ -727,7 +729,20 @@ function tags() { if (LYSYNC) LYSYNC(); const tw = box.clientWidth, th = box.cli
     if (on) { textOverlay(p.sayEl, p.sayT, slot, 'sayTxt'); placeOverlay(p.sayEl, x, y - 26 - (p.bubT ? 24 : 0), slot, 'sx', 'sy'); } } if (!p.bub) return; const sb = !!(show && p.bubT); showOverlay(p.bub, sb, slot, 'bubOn'); if (sb) { textOverlay(p.bub, p.bubT, slot, 'bubTxt'); placeOverlay(p.bub, x, y - 24, slot, 'bx', 'by'); } }); }
 
 const info = document.getElementById('info'); document.getElementById('ix').onclick = () => info.style.display = 'none';
-function focusFloor(fid) { if (fid === 'all' || floorY[fid] === undefined) { camHome(towerH); const k = new THREE.Vector3().copy(target), c = new THREE.Vector3().copy(camPos); camera.position.copy(from.p); controls.target.copy(from.t); target.copy(k); camPos.copy(c); tweenT = 0; return; }
+const CAM_LIM = { polMin: controls.minPolarAngle, polMax: controls.maxPolarAngle };
+function restoreCamLim() { controls.minPolarAngle = CAM_LIM.polMin; controls.maxPolarAngle = CAM_LIM.polMax; }
+function glideCam(t, p) { from.p.copy(camera.position); from.t.copy(controls.target); target.copy(t); camPos.copy(p); tweenT = 0; }
+function focusAnnex(fid) { const A = window.P7_annex; if (!A) { focusFloor('all'); return; }
+  const b = A.box, a = innerWidth / Math.max(1, innerHeight), tv = Math.tan(camera.fov * Math.PI / 360), th = tv * a;
+  if (fid === 'LRF') { controls.minPolarAngle = .7; controls.maxPolarAngle = 1.45;
+    const y = A.floors[2].y + A.floors[2].h + .4, dist = Math.max(7 / tv, b.w * .62 / th);
+    glideCam(new THREE.Vector3(b.cx, y, b.cz), new THREE.Vector3(b.cx + dist * .18, y + dist * .38, b.z1 + dist * .55)); return; }
+  restoreCamLim();
+  const fl = A.floors[fid === 'L1' ? 0 : fid === 'L2' ? 1 : 2], dist = Math.max((fl.h + 1) / 2 / tv, b.w * .42 / th) + b.d / 2;
+  const ty = fl.y + fl.h * .45; glideCam(new THREE.Vector3(b.cx, ty, b.cz), new THREE.Vector3(b.cx + dist * .1, ty + dist * .04, b.cz + dist)); }
+function focusFloor(fid) { if (fid && fid.charAt(0) === 'L') { focusAnnex(fid); return; }
+  restoreCamLim();
+  if (fid === 'all' || floorY[fid] === undefined) { camHome(towerH); const k = new THREE.Vector3().copy(target), c = new THREE.Vector3().copy(camPos); camera.position.copy(from.p); controls.target.copy(from.t); target.copy(k); camPos.copy(c); tweenT = 0; return; }
   const y = floorY[fid], h = fid === '1F' ? FH1 : FH, w = fid === '1F' ? W1 : W, a = innerWidth / Math.max(1, innerHeight), tv = Math.tan(camera.fov * Math.PI / 360), th = tv * a;
   const dist = Math.max((h + 1) / 2 / tv, w * .34 / th) + D / 2; setCam(new THREE.Vector3(0, y + h * .45, 0), dist, false, a < 1); }
 document.querySelectorAll('#fbar button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); document.querySelectorAll('#fbar button').forEach(x => x.classList.toggle('on', x === b)); focusFloor(b.dataset.f); }));
