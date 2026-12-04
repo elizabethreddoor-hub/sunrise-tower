@@ -659,18 +659,19 @@ for (let i = 0; i < 3; i++) makeCar(i);
     ctx.fillStyle = '#1B2430'; ctx.font = 'bold 54px sans-serif'; ctx.fillText(n ? n + ' 位外出中' : '全員在樓內', 256, 160); ctx.fillStyle = '#5A6B7D'; ctx.font = '28px sans-serif'; ctx.fillText('作息演出・實際狀態見名牌', 256, 248); // v0.6：看板只顯示人數，不列名字（名字＋狀態只在名牌）
     tex.needsUpdate = true; };
   draw(); setInterval(draw, 1000); window.P7_outBoard = draw; }
-{ // 紅九九 Lite：大樓左側第二棟。面積改為原來 24.5×16.33 的 75%（寬、深各乘 √0.75），樓層高度不變。右牆貼著車道通道，正面跟日上昇對齊。?annex=0 可關閉。樓體在 lite_building.js。
+{ // 紅九九 Lite：基地面積是原來的 75%。樓層高度跟日上昇對齊：1F＝FH1，2F／3F＝FH，樓板線才會對上。右牆貼著車道，正面對齊。?annex=0 可關閉。樓體在 lite_building.js。
   if (Q.get('annex') !== '0') {
     const CARW = CARS.length ? +(() => { const b = new THREE.Box3().setFromObject(CARS[0].g); return b.max.z - b.min.z; })().toFixed(2) : 1.85, PMARG = .6, PASS = +(CARW + 2 * PMARG).toFixed(2), WALLX = -W1 / 2;
     const LITE_S = Math.sqrt(.75), LITE_W = +(24.5 * LITE_S).toFixed(2), LITE_D = +(16.33 * LITE_S).toFixed(2);
-    const AX1 = WALLX - PASS - 1.2, AX0 = +(AX1 - LITE_W).toFixed(2), AZ1 = 10, AZ0 = +(AZ1 - LITE_D).toFixed(2), H1 = 5.2, HU = 4.5;
-    const CX = (AX0 + AX1) / 2, CZ = (AZ0 + AZ1) / 2, signY = 4.08;
+    const AX1 = WALLX - PASS - 1.2, AX0 = +(AX1 - LITE_W).toFixed(2), AZ1 = 10, AZ0 = +(AZ1 - LITE_D).toFixed(2), H1 = FH1, HU = FH;
+    const CX = (AX0 + AX1) / 2, CZ = (AZ0 + AZ1) / 2, signY = +(H1 - 1.12).toFixed(2);
     window.P7_annex = {
       bounds: [AX0, AX1, AZ0, AZ1], sign: [CX, signY, AZ1 + .12], signY,
       carW: CARW, margin: PMARG, pass: PASS, wallX: WALLX, passX: [AX1, WALLX], plinthX0: -47,
       box: { x0: AX0, x1: AX1, z0: AZ0, z1: AZ1, cx: CX, cz: CZ, w: +(AX1 - AX0).toFixed(2), d: +(AZ1 - AZ0).toFixed(2) },
       floors: [{ id: '1F', y: 0, h: H1 }, { id: '2F', y: H1, h: HU }, { id: '3F', y: H1 + HU, h: HU }],
-      foot: { w: LITE_W, d: LITE_D, area: +(LITE_W * LITE_D).toFixed(2), was: [24.5, 16.33], scale: +LITE_S.toFixed(4) }
+      foot: { w: LITE_W, d: LITE_D, area: +(LITE_W * LITE_D).toFixed(2), was: [24.5, 16.33], scale: +LITE_S.toFixed(4) },
+      story: { h1: H1, hUp: HU, lines: [0, H1, +(H1 + HU).toFixed(2), +(H1 + 2 * HU).toFixed(2)] }
     };
     const liteBar = document.getElementById('fbarLite'); if (liteBar) liteBar.hidden = false;
   } }

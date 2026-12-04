@@ -175,8 +175,8 @@ export function initLiteBuilding(ctx) {
   box(.04, .18, .05, cx + .14, 1.15, z1 + .08, M.wood3, true);
   const mullion = (xa, xb) => { for (let x = xa + 2.15; x < xb - .4; x += 2.15) box(.05, glassTop - .36, .05, x, (.3 + glassTop) / 2, z1 + .01, M.wood2, true); };
   mullion(x0 + .55, dL - .06); mullion(dR + .06, x1 - .55);
-  facade('z', x0 + .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, 2.7, 2, .7), -1);
-  facade('z', x1 - .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, 2.7, 2, .7), 1);
+  facade('z', x0 + .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, glassTop - .2, 2, .7), -1);
+  facade('z', x1 - .08, z0 + .2, z1 - .2, .18, H1, .16, rowWins(z0 + .8, z1 - 1.6, .85, glassTop - .2, 2, .7), 1);
   facade('x', z0 + .08, x0 + .15, x1 - .15, .18, H1, .16, [], -1);
   // 2F、3F：四面開窗，前面窗較大，室內從外面看得進來
   floors.slice(1).forEach(f => {
@@ -359,6 +359,7 @@ export function initLiteBuilding(ctx) {
   }
   const g2y = floors[1].y, g3y = floors[2].y;
   aim('lite', [cx, 6.6, cz], [cx + 13, 9.2, z1 + 22], 34);
+  aim('litealign', [(cx + 8), 8.2, cz - 1], [cx - 22, 8.6, cz + 10], 30);
   aim('lite1', [cx - .4, g1 + 1.35, cz - 1.2], [cx + .2, g1 + 1.65, 8.6], 50);
   aim('lite2', [cx + 2.6, g2y + 1.15, cz + .6], [cx - 1.6, g2y + 1.7, 8.0], 50);
   aim('lite3', [cx - 1.8, g3y + 1.15, cz + .2], [cx + 2.8, g3y + 1.65, 7.6], 48);
