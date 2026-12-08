@@ -33,7 +33,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCat, poseCat, CAT_TAG_H } from './cat_model.js';
+import { HELI_GUEST } from './heli_guest.js';
 import { liteDevice, readQuality, writeQuality, mountQualityButton, makeShadowGate, watchAvgFps, placeOverlay, showOverlay, textOverlay } from './perf_mobile.js';
+window.P7_HELI_GUEST = HELI_GUEST;
 const box = document.getElementById('three');
 const Q = new URLSearchParams(location.search), SHOT = Q.get('shot') || '';
 const LITE = !SHOT && liteDevice();
@@ -503,7 +505,8 @@ function applyStatus(list, names) { LAST_ST = list; if (names !== undefined) LAS
   // team-view speech bubbles: only residents whose AI sent a say/msg text (backend returns these only to team tokens)
   const GR = {}; RES.forEach(p => { const r = by[p.id] || {}; const mt = p.want === 'meet' && r.say ? r.say : r.msg; p.sayT = LAST_NM && mt ? String(mt).slice(0, 30) : ''; if (p.sayT) { const k = !(p.want === 'meet' && r.say) ? 'm:' + p.id : (MG[p.id] || {}).fid + ':' + Object.keys(MG).filter(i => MG[i].fid === (MG[p.id] || {}).fid).length; (GR[k] = GR[k] || []).push(p); } });
   Object.values(GR).forEach(l => l.forEach((p, i) => { p.sayOrd = i; p.sayN = l.length; }));
-  if (SHOT) people(0, 0); }
+  if (SHOT) people(0, 0);
+  window.P7_heliQueue = list; if (window.P7_heliNote) window.P7_heliNote(list); }
 window.P7_applyStatus = applyStatus;
 // ===== 作息表 v0.6（預覽）=====
 // 人物動作只看作息表，跟心跳完全無關（心跳只管名牌）。作息表是一張動作清單，每一列：名稱、份數、地點、每次做多久（分鐘範圍）。
@@ -607,7 +610,7 @@ function schedGoalOf(p, a, slot) { const u = k => hh(p.id + ':' + slot + ':' + k
     return { fid, x: A.x[0] + u('x') * (A.x[1] - A.x[0]), z: A.z[0] + u('z') * (A.z[1] - A.z[0]), ry: u('r') * 6 - 3, act: 'look' }; }
   return deskGoal(p, 'sit'); }
 function holdCatWalk(p) { p.schedA = 'wander'; p.schedK = 'catpose-walk'; p.x = p.home[0]; p.z = p.home[1] - 1.15; p.ry = 0; p.act = 'walk'; p.seat = 0; p.spd = .9; p.walkD = .42; p.swing = .4; p.path = [[p.home[0], p.home[1]]]; p.fid = p.hf; p.y = fH(p.hf) + T; p.away = 0; if (p.g) p.g.visible = true; }
-function schedOne(p) { rinit(p); if (p.cat && Q.get('catpose') === 'walk') { holdCatWalk(p); return; } const ms = schedNow(), sg = segAt(p, ms), slot = sg.i; let a = actNow(p, ms);
+function schedOne(p) { rinit(p); if (window.P7_HELI_GUEST && p.id === window.P7_HELI_GUEST.id) { p.schedA = 'stand'; p.seat = 0; p.act = 'look'; return; } if (p.cat && Q.get('catpose') === 'walk') { holdCatWalk(p); return; } const ms = schedNow(), sg = segAt(p, ms), slot = sg.i; let a = actNow(p, ms);
   if (p.away && a === 'out') return; // 已經開車出去的人，維持外出
   const ad = admit(p, a, ms); a = ad[0]; releaseExcept(p, ad[1]);
   if (a !== 'out' && p.car !== undefined && !p.away) { const c = CARS[p.car]; if (c && c.resv === p && c.state === 'parked') c.resv = null; p.car = undefined; } // 還沒上車就換動作：把車讓出來
@@ -810,7 +813,7 @@ for (let k = 0; k < 90; k++) people(1 / 30, k / 30);
   }
   window.P7_liteGrey = () => PEOPLE.filter(p => p.grey).map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), y: +p.y.toFixed(2), tag: false }));
 }
-function charSig() { let s = 0; for (let i = 0; i < RES.length; i++) s += RES[i].x + RES[i].z * 2 + RES[i].y; for (let i = 0; i < PEOPLE.length; i++) s += PEOPLE[i].x * .5 + PEOPLE[i].z; const bots = window.BOTS; if (bots) for (let i = 0; i < bots.length; i++) s += bots[i].x + bots[i].z * 2; return s; }
+function charSig() { let s = 0; for (let i = 0; i < RES.length; i++) s += RES[i].x + RES[i].z * 2 + RES[i].y; for (let i = 0; i < PEOPLE.length; i++) s += PEOPLE[i].x * .5 + PEOPLE[i].z; const bots = window.BOTS; if (bots) for (let i = 0; i < bots.length; i++) s += bots[i].x + bots[i].z * 2; const h = window.P7_heli; if (h && h.root) s += h.root.position.x + h.root.position.y * 3 + h.root.position.z * 2; const g = window.P7_heliGuest; if (g && g.visible) s += g.x + g.z * 2 + g.y; return s; }
 let perfRi = { calls: 0, triangles: 0 }, lastDt = 0;
 function noteSceneInfo() { perfRi.calls = renderer.info.render.calls; perfRi.triangles = renderer.info.render.triangles; }
 function renderView() { if (useBloom && composer) composer.render(); else { renderer.render(scene, camera); noteSceneInfo(); } }
